@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="900">
+<title>Pharchem Industries — Live Dashboard (JUNE 2026)</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+         background:#FAF7F2; color:#1F2937; -webkit-font-smoothing:antialiased; }
+
+  .header { background:#1E2A5E; color:#fff; padding:22px 28px 16px; }
+  .header h1 { font-family:"Georgia","Times New Roman",serif;
+                font-size:30px; font-weight:700; letter-spacing:3px; line-height:1.05; }
+  .header h1 .sub { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+                     font-weight:400; opacity:0.85; font-size:13px; letter-spacing:1px;
+                     margin-left:10px; }
+  .header-sub { font-size:12px; color:#D9D9E6; margin-top:6px; letter-spacing:0.5px; }
+  .accent-strip { background:#D97706; height:3px; width:100%; }
+  .period-bar { background:#141C44; color:#F5E6D3; text-align:center; padding:7px;
+                 font-size:12px; font-weight:700; letter-spacing:2px; text-transform:uppercase; }
+
+  .chip-bar { background:#fff; padding:12px 24px; border-bottom:1px solid #E5E7EB;
+               display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { background:transparent; color:#1E2A5E; border:1px solid #1E2A5E;
+           border-radius:999px; padding:6px 14px; font-size:11px; font-weight:700;
+           letter-spacing:0.6px; }
+  .chip-active { background:#1E2A5E; color:#fff; border-color:#1E2A5E; }
+
+  .container { max-width:1280px; margin:0 auto; padding:18px; }
+  .card { background:#fff; border-radius:6px;
+           box-shadow:0 2px 4px rgba(30,42,94,0.08), 0 8px 20px rgba(30,42,94,0.10);
+           margin-bottom:18px; overflow:hidden; }
+
+  .sec-hdr { background:#1E2A5E; color:#D97706; font-size:12px; font-weight:700;
+              padding:11px 18px; letter-spacing:2px; text-transform:uppercase; }
+  .sec-hdr.amber { background:#1E2A5E; color:#D97706; }
+  .sec-hdr.sec { background:#1E2A5E; color:#D97706; }
+
+  .tile-row { display:grid; grid-template-columns:repeat(5,1fr); gap:10px;
+               padding:14px; }
+  .tile { background:#fff; border:1px solid #E5E7EB; border-radius:6px;
+           border-left:4px solid #D97706;
+           padding:14px 12px 14px 14px; text-align:left; }
+  .tlabel { font-size:9px; font-weight:800; color:#D97706; text-transform:uppercase;
+             letter-spacing:1px; margin-bottom:8px; }
+  .tvalue { font-size:24px; font-weight:800; line-height:1.05; color:#1E2A5E;
+             font-variant-numeric:tabular-nums; }
+  .tsub { font-size:9px; color:#6B7280; margin-top:6px; font-style:italic; }
+
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width: 880px) {
+    .split { grid-template-columns:1fr; }
+    .tile-row { grid-template-columns:repeat(2,1fr); }
+  }
+
+  .tbl-wrap { padding:0 14px 14px; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  thead th { background:#1E2A5E; color:#fff; padding:9px 10px; font-size:10px;
+              font-weight:700; letter-spacing:1px; text-align:center; text-transform:uppercase; }
+  thead th:first-child { text-align:left; padding-left:14px; }
+  tbody td { padding:8px 10px; vertical-align:middle; border-bottom:1px solid #EFEAE0; }
+  tbody tr.total-row td { background:#D97706 !important; color:#fff; font-weight:800; }
+  .td-name { text-align:left; padding-left:14px; font-weight:500; color:#1F2937; }
+  .td-num { text-align:center; font-variant-numeric:tabular-nums; }
+
+  .chart-box { padding:10px 14px 18px; }
+  .chart-title { font-size:11px; font-weight:700; letter-spacing:1.5px;
+                  color:#1E2A5E; padding:10px 14px 0; text-transform:uppercase; }
+
+  .stock-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:0;
+                 padding:14px; }
+  .stock-cell { padding:10px 14px; border-right:1px solid #E5E7EB; }
+  .stock-cell:last-child { border-right:none; }
+  .stock-lbl { font-size:9px; font-weight:800; color:#6B7280; text-transform:uppercase;
+                letter-spacing:1px; }
+  .stock-val { font-size:18px; font-weight:800; color:#1E2A5E; margin-top:4px;
+                font-variant-numeric:tabular-nums; }
+  .stock-val.copper { color:#D97706; }
+  .stock-val.indigo { color:#1E2A5E; }
+  .stock-val.neg    { color:#B91C1C; }
+  .stock-val.amber  { color:#D97706; }
+  .stock-val.green  { color:#1B5E20; }
+  .stock-val.org    { color:#B91C1C; }
+
+  .footer { text-align:center; color:#6B7280; font-size:11px; padding:24px 16px;
+             line-height:1.8; }
+  .footer .sig { color:#1E2A5E; font-weight:800; letter-spacing:4px; text-transform:uppercase; }
+  .footer .dot { color:#D97706; font-weight:900; margin:0 8px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>PHARCHEM INDUSTRIES <span class="sub">— Live Production Dashboard</span></h1>
+  <div class="header-sub">Period: JUNE 2026 &nbsp;|&nbsp; Generated 15 Jun 2026, 12:49 PM IST</div>
+</div>
+<div class="accent-strip"></div>
+<div class="period-bar">JUNE 2026 &nbsp;&nbsp;|&nbsp;&nbsp; LIVE EXECUTIVE SNAPSHOT</div>
+
+<div class="chip-bar"><span class="chip chip-active">This Month — JUNE 2026</span><span class="chip">Last Month — MAY 2026</span><span class="chip">FY 2026-27</span></div>
+
+<div class="container">
+
+  <!-- ─── KPI tiles ─── -->
+  <div class="card">
+    <div class="sec-hdr">▶  PRODUCTION — MONTH TO DATE</div>
+    <div class="tile-row">
+      <div class="tile"><div class="tlabel">Total Production (KG)</div><div class="tvalue" style="color:#1E2A5E">210,500</div><div class="tsub">14 active days</div></div>
+      <div class="tile"><div class="tlabel">ALP Produced (KG)</div><div class="tvalue" style="color:#1E2A5E">133,000</div><div class="tsub">Month to date</div></div>
+      <div class="tile"><div class="tlabel">MGP Produced (KG)</div><div class="tvalue" style="color:#D97706">77,500</div><div class="tsub">Month to date</div></div>
+      <div class="tile"><div class="tlabel">Today&#x27;s Output (KG)</div><div class="tvalue" style="color:#D97706">18,000</div><div class="tsub">as of 14 Jun</div></div>
+      <div class="tile"><div class="tlabel">Avg Daily Output (KG)</div><div class="tvalue" style="color:#1E2A5E">15,036</div><div class="tsub">Over active days</div></div>
+    </div>
+  </div>
+
+  <!-- ─── Stock summary ─── -->
+  <div class="card">
+    <div class="sec-hdr sec">▶  STOCK MOVEMENT — JUNE 2026</div>
+    <div class="split" style="padding:0">
+      <div>
+        <div style="padding:10px 16px 4px;font-size:11px;font-weight:700;color:#1E2A5E;letter-spacing:1px">ALP STOCK (KG)</div>
+        <div class="stock-grid" style="grid-template-columns:repeat(4,1fr)">
+          <div class="stock-cell"><div class="stock-lbl">Opening</div><div class="stock-val">51,450</div></div>
+          <div class="stock-cell"><div class="stock-lbl">+ Production</div><div class="stock-val green">133,000</div></div>
+          <div class="stock-cell"><div class="stock-lbl">− Dispatch</div><div class="stock-val org">120,100</div></div>
+          <div class="stock-cell"><div class="stock-lbl">= Closing</div><div class="stock-val copper">64,350</div></div>
+        </div>
+      </div>
+      <div>
+        <div style="padding:10px 16px 4px;font-size:11px;font-weight:700;color:#1E2A5E;letter-spacing:1px">MGP STOCK (KG)</div>
+        <div class="stock-grid" style="grid-template-columns:repeat(4,1fr)">
+          <div class="stock-cell"><div class="stock-lbl">Opening</div><div class="stock-val">40,200</div></div>
+          <div class="stock-cell"><div class="stock-lbl">+ Production</div><div class="stock-val green">77,500</div></div>
+          <div class="stock-cell"><div class="stock-lbl">− Dispatch</div><div class="stock-val org">73,800</div></div>
+          <div class="stock-cell"><div class="stock-lbl">= Closing</div><div class="stock-val copper">43,900</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Petty Cash ─── -->
+  <div class="card">
+    <div class="sec-hdr amber">▶  PETTY CASH — JUNE 2026</div>
+    <div class="stock-grid">
+      <div class="stock-cell"><div class="stock-lbl">Opening Balance</div><div class="stock-val">₹11,520</div></div>
+      <div class="stock-cell"><div class="stock-lbl">− Debits (Spend)</div><div class="stock-val org">₹11,459</div></div>
+      <div class="stock-cell"><div class="stock-lbl">+ Credits</div><div class="stock-val green">₹50,000</div></div>
+      <div class="stock-cell"><div class="stock-lbl">= Closing Balance</div><div class="stock-val copper">₹50,061</div></div>
+    </div>
+  </div>
+
+  <!-- ─── Charts ─── -->
+  <div class="split">
+    <div class="card">
+      <div class="sec-hdr">▶  DAILY PRODUCTION — LAST 30 DAYS</div>
+      <div class="chart-box"><svg viewBox="0 0 880 260" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font-family:Arial,sans-serif">
+<line x1="44" y1="26.0" x2="866" y2="26.0" stroke="#E5E7EB" stroke-width="1"/>
+<text x="38" y="29.0" text-anchor="end" font-size="9" fill="#6B7280">15,000</text>
+<line x1="44" y1="75.0" x2="866" y2="75.0" stroke="#E5E7EB" stroke-width="1"/>
+<text x="38" y="78.0" text-anchor="end" font-size="9" fill="#6B7280">11,250</text>
+<line x1="44" y1="124.0" x2="866" y2="124.0" stroke="#E5E7EB" stroke-width="1"/>
+<text x="38" y="127.0" text-anchor="end" font-size="9" fill="#6B7280">7,500</text>
+<line x1="44" y1="173.0" x2="866" y2="173.0" stroke="#E5E7EB" stroke-width="1"/>
+<text x="38" y="176.0" text-anchor="end" font-size="9" fill="#6B7280">3,750</text>
+<line x1="44" y1="222.0" x2="866" y2="222.0" stroke="#E5E7EB" stroke-width="1"/>
+<text x="38" y="225.0" text-anchor="end" font-size="9" fill="#6B7280">0</text>
+<rect x="46.3" y="104.4" width="10.4" height="117.6" fill="#1E2A5E" rx="1.5"/>
+<rect x="58.7" y="104.4" width="10.4" height="117.6" fill="#D97706" rx="1.5"/>
+<text x="57.7" y="236" text-anchor="middle" font-size="9" fill="#6B7280">16 May</text>
+<rect x="73.7" y="143.6" width="10.4" height="78.4" fill="#1E2A5E" rx="1.5"/>
+<rect x="86.1" y="202.4" width="10.4" height="19.6" fill="#D97706" rx="1.5"/>
+<rect x="101.1" y="65.2" width="10.4" height="156.8" fill="#1E2A5E" rx="1.5"/>
+<rect x="113.5" y="143.6" width="10.4" height="78.4" fill="#D97706" rx="1.5"/>
+<rect x="128.5" y="65.2" width="10.4" height="156.8" fill="#1E2A5E" rx="1.5"/>
+<rect x="140.9" y="143.6" width="10.4" height="78.4" fill="#D97706" rx="1.5"/>
+<rect x="155.9" y="117.5" width="10.4" height="104.5" fill="#1E2A5E" rx="1.5"/>
+<rect x="168.3" y="143.6" width="10.4" height="78.4" fill="#D97706" rx="1.5"/>
+<rect x="183.3" y="104.4" width="10.4" height="117.6" fill="#1E2A5E" rx="1.5"/>
+<rect x="195.7" y="143.6" width="10.4" height="78.4" fill="#D97706" rx="1.5"/>
+<text x="194.7" y="236" text-anchor="middle" font-size="9" fill="#6B7280">21 May</text>
+<rect x="210.7" y="104.4" width="10.4" height="117.6" fill="#1E2A5E" rx="1.5"/>
+<rect x="223.1" y="143.6" width="10.4" height="78.4" fill="#D97706" rx="1.5"/>
+<rect x="238.1" y="143.6" width="10.4" height="78.4" fill="#1E2A5E" rx="1.5"/>
+<rect x="250.5" y="143.6" width="10.4" height="78.4" fill="#D97706" rx="1.5"/>
+<rect x="265.5" y="143.6" width="10.4" height="78.4" fill="#1E2A5E" rx="1.5"/>
+<rect x="277.9" y="182.8" width="10.4" height="39.2" fill="#D97706" rx="1.5"/>
+<rect x="320.3" y="182.8" width="10.4" height="39.2" fill="#1E2A5E" rx="1.5"/>
+<rect x="332.7" y="143.6" width="10.4" height="78.4" fill="#D97706" rx="1.5"/>
+<text x="331.7" y="236" text-anchor="middle" font-size="9" fill="#6B7280">26 May</text>
+<rect x="347.7" y="182.8" width="10.4" height="39.2" fill="#1E2A5E" rx="1.5"/>
+<rect x="360.1" y="143.6" width="10.4" height="78.4" fill="#D97706" rx="1.5"/>
+<rect x="375.1" y="124.0" width="10.4" height="98.0" fill="#1E2A5E" rx="1.5"/>
+<rect x="387.5" y="202.4" width="10.4" height="19.6" fill="#D97706" rx="1.5"/>
+<rect x="402.5" y="104.4" width="10.4" height="117.6" fill="#1E2A5E" rx="1.5"/>
+<rect x="414.9" y="84.8" width="10.4" height="137.2" fill="#D97706" rx="1.5"/>
+<rect x="429.9" y="65.2" width="10.4" height="156.8" fill="#1E2A5E" rx="1.5"/>
+<rect x="442.3" y="182.8" width="10.4" height="39.2" fill="#D97706" rx="1.5"/>
+<rect x="457.3" y="104.4" width="10.4" height="117.6" fill="#1E2A5E" rx="1.5"/>
+<rect x="469.7" y="143.6" width="10.4" height="78.4" fill="#D97706" rx="1.5"/>
+<text x="468.7" y="236" text-anchor="middle" font-size="9" fill="#6B7280">31 May</text>
+<rect x="484.7" y="104.4" width="10.4" height="117.6" fill="#1E2A5E" rx="1.5"/>
+<rect x="497.1" y="182.8" width="10.4" height="39.2" fill="#D97706" rx="1.5"/>
+<rect x="512.1" y="182.8" width="10.4" height="39.2" fill="#1E2A5E" rx="1.5"/>
+<rect x="524.5" y="182.8" width="10.4" height="39.2" fill="#D97706" rx="1.5"/>
+<rect x="539.5" y="143.6" width="10.4" height="78.4" fill="#1E2A5E" rx="1.5"/>
+<rect x="551.9" y="202.4" width="10.4" height="19.6" fill="#D97706" rx="1.5"/>
+<rect x="566.9" y="65.2" width="10.4" height="156.8" fill="#1E2A5E" rx="1.5"/>
+<rect x="579.3" y="182.8" width="10.4" height="39.2" fill="#D97706" rx="1.5"/>
+<rect x="594.3" y="65.2" width="10.4" height="156.8" fill="#1E2A5E" rx="1.5"/>
+<rect x="606.7" y="143.6" width="10.4" height="78.4" fill="#D97706" rx="1.5"/>
+<text x="605.7" y="236" text-anchor="middle" font-size="9" fill="#6B7280">05 Jun</text>
+<rect x="621.7" y="104.4" width="10.4" height="117.6" fill="#1E2A5E" rx="1.5"/>
+<rect x="634.1" y="104.4" width="10.4" height="117.6" fill="#D97706" rx="1.5"/>
+<rect x="649.1" y="104.4" width="10.4" height="117.6" fill="#1E2A5E" rx="1.5"/>
+<rect x="661.5" y="104.4" width="10.4" height="117.6" fill="#D97706" rx="1.5"/>
+<rect x="676.5" y="26.0" width="10.4" height="196.0" fill="#1E2A5E" rx="1.5"/>
+<rect x="688.9" y="143.6" width="10.4" height="78.4" fill="#D97706" rx="1.5"/>
+<rect x="703.9" y="26.0" width="10.4" height="196.0" fill="#1E2A5E" rx="1.5"/>
+<rect x="716.3" y="182.8" width="10.4" height="39.2" fill="#D97706" rx="1.5"/>
+<rect x="731.3" y="130.5" width="10.4" height="91.5" fill="#1E2A5E" rx="1.5"/>
+<rect x="743.7" y="130.5" width="10.4" height="91.5" fill="#D97706" rx="1.5"/>
+<text x="742.7" y="236" text-anchor="middle" font-size="9" fill="#6B7280">10 Jun</text>
+<rect x="758.7" y="65.2" width="10.4" height="156.8" fill="#1E2A5E" rx="1.5"/>
+<rect x="771.1" y="182.8" width="10.4" height="39.2" fill="#D97706" rx="1.5"/>
+<rect x="786.1" y="104.4" width="10.4" height="117.6" fill="#1E2A5E" rx="1.5"/>
+<rect x="798.5" y="104.4" width="10.4" height="117.6" fill="#D97706" rx="1.5"/>
+<rect x="813.5" y="143.6" width="10.4" height="78.4" fill="#1E2A5E" rx="1.5"/>
+<rect x="825.9" y="143.6" width="10.4" height="78.4" fill="#D97706" rx="1.5"/>
+<rect x="840.9" y="104.4" width="10.4" height="117.6" fill="#1E2A5E" rx="1.5"/>
+<rect x="853.3" y="104.4" width="10.4" height="117.6" fill="#D97706" rx="1.5"/>
+<text x="852.3" y="236" text-anchor="middle" font-size="9" fill="#6B7280">14 Jun</text>
+<line x1="44" y1="222" x2="866" y2="222" stroke="#9CA3AF" stroke-width="1"/>
+<rect x="44" y="243" width="10" height="10" fill="#1E2A5E" rx="2"/><text x="58" y="251" font-size="10" fill="#1F2937">ALP</text>
+<rect x="102" y="243" width="10" height="10" fill="#D97706" rx="2"/><text x="116" y="251" font-size="10" fill="#1F2937">MGP</text>
+</svg></div>
+    </div>
+    <div class="card">
+      <div class="sec-hdr amber">▶  DAILY DISPATCH — LAST 30 DAYS</div>
+      <div class="chart-box"><svg viewBox="0 0 880 260" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font-family:Arial,sans-serif">
+<line x1="44" y1="26.0" x2="866" y2="26.0" stroke="#E5E7EB" stroke-width="1"/>
+<text x="38" y="29.0" text-anchor="end" font-size="9" fill="#6B7280">27,000</text>
+<line x1="44" y1="75.0" x2="866" y2="75.0" stroke="#E5E7EB" stroke-width="1"/>
+<text x="38" y="78.0" text-anchor="end" font-size="9" fill="#6B7280">20,250</text>
+<line x1="44" y1="124.0" x2="866" y2="124.0" stroke="#E5E7EB" stroke-width="1"/>
+<text x="38" y="127.0" text-anchor="end" font-size="9" fill="#6B7280">13,500</text>
+<line x1="44" y1="173.0" x2="866" y2="173.0" stroke="#E5E7EB" stroke-width="1"/>
+<text x="38" y="176.0" text-anchor="end" font-size="9" fill="#6B7280">6,750</text>
+<line x1="44" y1="222.0" x2="866" y2="222.0" stroke="#E5E7EB" stroke-width="1"/>
+<text x="38" y="225.0" text-anchor="end" font-size="9" fill="#6B7280">0</text>
+<rect x="46.3" y="149.4" width="10.4" height="72.6" fill="#1E2A5E" rx="1.5"/>
+<text x="57.7" y="236" text-anchor="middle" font-size="9" fill="#6B7280">16 May</text>
+<rect x="73.7" y="216.6" width="10.4" height="5.4" fill="#1E2A5E" rx="1.5"/>
+<rect x="86.1" y="128.0" width="10.4" height="94.0" fill="#D97706" rx="1.5"/>
+<rect x="128.5" y="148.0" width="10.4" height="74.0" fill="#1E2A5E" rx="1.5"/>
+<rect x="140.9" y="216.2" width="10.4" height="5.8" fill="#D97706" rx="1.5"/>
+<rect x="155.9" y="80.4" width="10.4" height="141.6" fill="#1E2A5E" rx="1.5"/>
+<text x="194.7" y="236" text-anchor="middle" font-size="9" fill="#6B7280">21 May</text>
+<rect x="210.7" y="40.5" width="10.4" height="181.5" fill="#1E2A5E" rx="1.5"/>
+<rect x="223.1" y="212.9" width="10.4" height="9.1" fill="#D97706" rx="1.5"/>
+<rect x="265.5" y="113.1" width="10.4" height="108.9" fill="#1E2A5E" rx="1.5"/>
+<rect x="277.9" y="124.0" width="10.4" height="98.0" fill="#D97706" rx="1.5"/>
+<rect x="305.3" y="134.9" width="10.4" height="87.1" fill="#D97706" rx="1.5"/>
+<text x="331.7" y="236" text-anchor="middle" font-size="9" fill="#6B7280">26 May</text>
+<rect x="347.7" y="156.7" width="10.4" height="65.3" fill="#1E2A5E" rx="1.5"/>
+<rect x="402.5" y="134.9" width="10.4" height="87.1" fill="#1E2A5E" rx="1.5"/>
+<rect x="414.9" y="163.9" width="10.4" height="58.1" fill="#D97706" rx="1.5"/>
+<rect x="442.3" y="134.9" width="10.4" height="87.1" fill="#D97706" rx="1.5"/>
+<text x="468.7" y="236" text-anchor="middle" font-size="9" fill="#6B7280">31 May</text>
+<rect x="484.7" y="47.8" width="10.4" height="174.2" fill="#1E2A5E" rx="1.5"/>
+<rect x="579.3" y="134.9" width="10.4" height="87.1" fill="#D97706" rx="1.5"/>
+<rect x="594.3" y="113.1" width="10.4" height="108.9" fill="#1E2A5E" rx="1.5"/>
+<text x="605.7" y="236" text-anchor="middle" font-size="9" fill="#6B7280">05 Jun</text>
+<rect x="621.7" y="149.4" width="10.4" height="72.6" fill="#1E2A5E" rx="1.5"/>
+<rect x="649.1" y="169.7" width="10.4" height="52.3" fill="#1E2A5E" rx="1.5"/>
+<rect x="676.5" y="91.3" width="10.4" height="130.7" fill="#1E2A5E" rx="1.5"/>
+<rect x="688.9" y="150.9" width="10.4" height="71.1" fill="#D97706" rx="1.5"/>
+<rect x="703.9" y="167.6" width="10.4" height="54.4" fill="#1E2A5E" rx="1.5"/>
+<rect x="716.3" y="91.3" width="10.4" height="130.7" fill="#D97706" rx="1.5"/>
+<rect x="743.7" y="134.9" width="10.4" height="87.1" fill="#D97706" rx="1.5"/>
+<text x="742.7" y="236" text-anchor="middle" font-size="9" fill="#6B7280">10 Jun</text>
+<rect x="758.7" y="132.7" width="10.4" height="89.3" fill="#1E2A5E" rx="1.5"/>
+<rect x="771.1" y="208.9" width="10.4" height="13.1" fill="#D97706" rx="1.5"/>
+<rect x="786.1" y="32.5" width="10.4" height="189.5" fill="#1E2A5E" rx="1.5"/>
+<rect x="798.5" y="184.3" width="10.4" height="37.7" fill="#D97706" rx="1.5"/>
+<rect x="853.3" y="113.1" width="10.4" height="108.9" fill="#D97706" rx="1.5"/>
+<text x="852.3" y="236" text-anchor="middle" font-size="9" fill="#6B7280">14 Jun</text>
+<line x1="44" y1="222" x2="866" y2="222" stroke="#9CA3AF" stroke-width="1"/>
+<rect x="44" y="243" width="10" height="10" fill="#1E2A5E" rx="2"/><text x="58" y="251" font-size="10" fill="#1F2937">ALP</text>
+<rect x="102" y="243" width="10" height="10" fill="#D97706" rx="2"/><text x="116" y="251" font-size="10" fill="#1F2937">MGP</text>
+</svg></div>
+    </div>
+  </div>
+
+  <!-- ─── Party-wise Dispatch ─── -->
+  <div class="card">
+    <div class="sec-hdr sec">▶  PARTY-WISE DISPATCH — JUNE 2026</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Party</th><th>ALP (KG)</th><th>MGP (KG)</th>
+          <th>Total (KG)</th><th>Last Dispatch</th>
+        </tr></thead>
+        <tbody><tr style="background:#FFFFFF"><td class="td-name">Abbott Derabassi</td><td class="td-num">30,000</td><td class="td-num">0</td><td class="td-num" style="font-weight:700;color:#1E2A5E">30,000</td><td class="td-num" style="font-size:11px;color:#6B7280">05 Jun 2026</td></tr><tr style="background:#FAF7F2"><td class="td-name">Leben</td><td class="td-num">15,700</td><td class="td-num">9,800</td><td class="td-num" style="font-weight:700;color:#1E2A5E">25,500</td><td class="td-num" style="font-size:11px;color:#6B7280">12 Jun 2026</td></tr><tr style="background:#FFFFFF"><td class="td-name">Abbott Goa</td><td class="td-num">0</td><td class="td-num">24,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">24,000</td><td class="td-num" style="font-size:11px;color:#6B7280">10 Jun 2026</td></tr><tr style="background:#FAF7F2"><td class="td-name">Abbott ESPI</td><td class="td-num">20,000</td><td class="td-num">0</td><td class="td-num" style="font-weight:700;color:#1E2A5E">20,000</td><td class="td-num" style="font-size:11px;color:#6B7280">12 Jun 2026</td></tr><tr style="background:#FFFFFF"><td class="td-name">RPG</td><td class="td-num">18,000</td><td class="td-num">0</td><td class="td-num" style="font-weight:700;color:#1E2A5E">18,000</td><td class="td-num" style="font-size:11px;color:#6B7280">08 Jun 2026</td></tr><tr style="background:#FAF7F2"><td class="td-name">Alkem</td><td class="td-num">7,500</td><td class="td-num">9,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">16,500</td><td class="td-num" style="font-size:11px;color:#6B7280">09 Jun 2026</td></tr><tr style="background:#FFFFFF"><td class="td-name">Naxpar</td><td class="td-num">0</td><td class="td-num">15,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">15,000</td><td class="td-num" style="font-size:11px;color:#6B7280">14 Jun 2026</td></tr><tr style="background:#FAF7F2"><td class="td-name">Dynemic</td><td class="td-num">10,000</td><td class="td-num">0</td><td class="td-num" style="font-weight:700;color:#1E2A5E">10,000</td><td class="td-num" style="font-size:11px;color:#6B7280">06 Jun 2026</td></tr><tr style="background:#FFFFFF"><td class="td-name">Pfizer Gelusil</td><td class="td-num">9,000</td><td class="td-num">0</td><td class="td-num" style="font-weight:700;color:#1E2A5E">9,000</td><td class="td-num" style="font-size:11px;color:#6B7280">08 Jun 2026</td></tr><tr style="background:#FAF7F2"><td class="td-name">Pfizer Mucaine</td><td class="td-num">0</td><td class="td-num">9,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">9,000</td><td class="td-num" style="font-size:11px;color:#6B7280">09 Jun 2026</td></tr><tr style="background:#FFFFFF"><td class="td-name">Enicar</td><td class="td-num">4,500</td><td class="td-num">3,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">7,500</td><td class="td-num" style="font-size:11px;color:#6B7280">12 Jun 2026</td></tr><tr style="background:#FAF7F2"><td class="td-name">Premier Drug</td><td class="td-num">1,800</td><td class="td-num">1,500</td><td class="td-num" style="font-weight:700;color:#1E2A5E">3,300</td><td class="td-num" style="font-size:11px;color:#6B7280">11 Jun 2026</td></tr><tr style="background:#FFFFFF"><td class="td-name">Cachet</td><td class="td-num">1,800</td><td class="td-num">1,400</td><td class="td-num" style="font-weight:700;color:#1E2A5E">3,200</td><td class="td-num" style="font-size:11px;color:#6B7280">12 Jun 2026</td></tr><tr style="background:#FAF7F2"><td class="td-name">Centaur</td><td class="td-num">1,300</td><td class="td-num">800</td><td class="td-num" style="font-weight:700;color:#1E2A5E">2,100</td><td class="td-num" style="font-size:11px;color:#6B7280">12 Jun 2026</td></tr><tr style="background:#FFFFFF"><td class="td-name">Archk Pharma</td><td class="td-num">500</td><td class="td-num">300</td><td class="td-num" style="font-weight:700;color:#1E2A5E">800</td><td class="td-num" style="font-size:11px;color:#6B7280">11 Jun 2026</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─── Recent Production ─── -->
+  <div class="card">
+    <div class="sec-hdr">▶  RECENT PRODUCTION ENTRIES</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Date</th><th>ALP (KG)</th><th>MGP (KG)</th><th>Total (KG)</th><th>Notes</th>
+        </tr></thead>
+        <tbody><tr style="background:#FFFFFF"><td class="td-name">14 Jun 2026</td><td class="td-num">9,000</td><td class="td-num">9,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">18,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FAF7F2"><td class="td-name">13 Jun 2026</td><td class="td-num">6,000</td><td class="td-num">6,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">12,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FFFFFF"><td class="td-name">12 Jun 2026</td><td class="td-num">9,000</td><td class="td-num">9,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">18,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FAF7F2"><td class="td-name">11 Jun 2026</td><td class="td-num">12,000</td><td class="td-num">3,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">15,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FFFFFF"><td class="td-name">10 Jun 2026</td><td class="td-num">7,000</td><td class="td-num">7,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">14,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FAF7F2"><td class="td-name">09 Jun 2026</td><td class="td-num">15,000</td><td class="td-num">3,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">18,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FFFFFF"><td class="td-name">08 Jun 2026</td><td class="td-num">15,000</td><td class="td-num">6,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">21,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FAF7F2"><td class="td-name">07 Jun 2026</td><td class="td-num">9,000</td><td class="td-num">9,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">18,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FFFFFF"><td class="td-name">06 Jun 2026</td><td class="td-num">9,000</td><td class="td-num">9,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">18,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FAF7F2"><td class="td-name">05 Jun 2026</td><td class="td-num">12,000</td><td class="td-num">6,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">18,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FFFFFF"><td class="td-name">04 Jun 2026</td><td class="td-num">12,000</td><td class="td-num">3,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">15,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FAF7F2"><td class="td-name">03 Jun 2026</td><td class="td-num">6,000</td><td class="td-num">1,500</td><td class="td-num" style="font-weight:700;color:#1E2A5E">7,500</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FFFFFF"><td class="td-name">02 Jun 2026</td><td class="td-num">3,000</td><td class="td-num">3,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">6,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FAF7F2"><td class="td-name">01 Jun 2026</td><td class="td-num">9,000</td><td class="td-num">3,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">12,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr><tr style="background:#FFFFFF"><td class="td-name">31 May 2026</td><td class="td-num">9,000</td><td class="td-num">6,000</td><td class="td-num" style="font-weight:700;color:#1E2A5E">15,000</td><td class="td-name" style="color:#6B7280;font-size:11px"></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─── Recent Dispatches ─── -->
+  <div class="card">
+    <div class="sec-hdr sec">▶  RECENT DISPATCHES</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Date</th><th>Party</th><th>ALP (KG)</th><th>MGP (KG)</th>
+          <th>Total (KG)</th><th>Status</th>
+        </tr></thead>
+        <tbody><tr style="background:#FFFFFF"><td class="td-name">14 Jun 2026</td><td class="td-name">Naxpar</td><td class="td-num">0</td><td class="td-num">15,000</td><td class="td-num" style="font-weight:700;color:#D97706">15,000</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FAF7F2"><td class="td-name">12 Jun 2026</td><td class="td-name">Enicar</td><td class="td-num">4,500</td><td class="td-num">3,000</td><td class="td-num" style="font-weight:700;color:#D97706">7,500</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FFFFFF"><td class="td-name">12 Jun 2026</td><td class="td-name">Cachet</td><td class="td-num">1,800</td><td class="td-num">1,400</td><td class="td-num" style="font-weight:700;color:#D97706">3,200</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FAF7F2"><td class="td-name">12 Jun 2026</td><td class="td-name">Abbott ESPI</td><td class="td-num">10,000</td><td class="td-num">0</td><td class="td-num" style="font-weight:700;color:#D97706">10,000</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FFFFFF"><td class="td-name">12 Jun 2026</td><td class="td-name">Centaur</td><td class="td-num">1,300</td><td class="td-num">800</td><td class="td-num" style="font-weight:700;color:#D97706">2,100</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FAF7F2"><td class="td-name">12 Jun 2026</td><td class="td-name">Leben</td><td class="td-num">8,500</td><td class="td-num">0</td><td class="td-num" style="font-weight:700;color:#D97706">8,500</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FFFFFF"><td class="td-name">11 Jun 2026</td><td class="td-name">Archk Pharma</td><td class="td-num">500</td><td class="td-num">300</td><td class="td-num" style="font-weight:700;color:#D97706">800</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FAF7F2"><td class="td-name">11 Jun 2026</td><td class="td-name">Abbott ESPI</td><td class="td-num">10,000</td><td class="td-num">0</td><td class="td-num" style="font-weight:700;color:#D97706">10,000</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FFFFFF"><td class="td-name">11 Jun 2026</td><td class="td-name">Premier Drug</td><td class="td-num">1,800</td><td class="td-num">1,500</td><td class="td-num" style="font-weight:700;color:#D97706">3,300</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FAF7F2"><td class="td-name">10 Jun 2026</td><td class="td-name">Abbott Goa</td><td class="td-num">0</td><td class="td-num">12,000</td><td class="td-num" style="font-weight:700;color:#D97706">12,000</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FFFFFF"><td class="td-name">09 Jun 2026</td><td class="td-name">Pfizer Mucaine</td><td class="td-num">0</td><td class="td-num">9,000</td><td class="td-num" style="font-weight:700;color:#D97706">9,000</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FAF7F2"><td class="td-name">09 Jun 2026</td><td class="td-name">Alkem</td><td class="td-num">7,500</td><td class="td-num">9,000</td><td class="td-num" style="font-weight:700;color:#D97706">16,500</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FFFFFF"><td class="td-name">08 Jun 2026</td><td class="td-name">Pfizer Gelusil</td><td class="td-num">9,000</td><td class="td-num">0</td><td class="td-num" style="font-weight:700;color:#D97706">9,000</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FAF7F2"><td class="td-name">08 Jun 2026</td><td class="td-name">Leben</td><td class="td-num">0</td><td class="td-num">9,800</td><td class="td-num" style="font-weight:700;color:#D97706">9,800</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr><tr style="background:#FFFFFF"><td class="td-name">08 Jun 2026</td><td class="td-name">RPG</td><td class="td-num">9,000</td><td class="td-num">0</td><td class="td-num" style="font-weight:700;color:#D97706">9,000</td><td class="td-name" style="font-size:11px;color:#6B7280">Dispatched</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─── Recent Petty Cash ─── -->
+  <div class="card">
+    <div class="sec-hdr amber">▶  RECENT PETTY CASH</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Date</th><th>Particulars</th><th>Debit</th><th>Credit</th><th>Balance</th>
+        </tr></thead>
+        <tbody><tr style="background:#FFFFFF"><td class="td-name">14 Jun 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Vikas (Print Solution)- Paid service charges for the motherboard repair of the HP LaserJet 1020 printer</td><td class="td-num" style="color:#B91C1C">₹2,200</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹57,621</td></tr><tr style="background:#FAF7F2"><td class="td-name">14 Jun 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Lalbabu-Paid hamali unloading charges for Caustic Soda Flakes-10000 Kgs received from Rajvi Chemical Corporaton vide Inv No-001147 dtd-13.06.2026</td><td class="td-num" style="color:#B91C1C">₹1,500</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹56,121</td></tr><tr style="background:#FFFFFF"><td class="td-name">11 Jun 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Vikas-Paid shifting charges for Soda Ash Ligjt-17000 kgs from Plant to Soda Ash Storage Area</td><td class="td-num" style="color:#B91C1C">₹4,500</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹59,821</td></tr><tr style="background:#FAF7F2"><td class="td-name">08 Jun 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">B.L.BHatt-Paid pujari for the month of May-2026</td><td class="td-num" style="color:#B91C1C">₹250</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹14,321</td></tr><tr style="background:#FFFFFF"><td class="td-name">08 Jun 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Cash Withdraw</td><td class="td-num" style="color:#B91C1C">—</td><td class="td-num" style="color:#1B5E20">₹50,000</td><td class="td-num" style="font-weight:700">₹64,321</td></tr><tr style="background:#FAF7F2"><td class="td-name">06 Jun 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Avinash-Paid lunch expenses overtime dtd-05.06.2026 II &amp; III Shift</td><td class="td-num" style="color:#B91C1C">₹100</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹14,571</td></tr><tr style="background:#FFFFFF"><td class="td-name">05 Jun 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Preeti Mohan-Paid Conveyance expenses for going to Palghar for FDA Approval Interview dtd-04.06.2026</td><td class="td-num" style="color:#B91C1C">₹450</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹14,671</td></tr><tr style="background:#FAF7F2"><td class="td-name">03 Jun 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Sainath-Paid for bringing lunch for auditor come from Abbott India dtd-03.06.2026</td><td class="td-num" style="color:#B91C1C">₹517</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹15,261</td></tr><tr style="background:#FFFFFF"><td class="td-name">03 Jun 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Sainath-Paid conveyance expenses for going to bring lunch for auditor come from Abbott India dtd-02.06.2026</td><td class="td-num" style="color:#B91C1C">₹140</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹15,121</td></tr><tr style="background:#FAF7F2"><td class="td-name">02 Jun 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Sainath-Paid for bringing lunch for auditor come from Abbott India dtd-02.06.2026</td><td class="td-num" style="color:#B91C1C">₹1,252</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹15,778</td></tr><tr style="background:#FFFFFF"><td class="td-name">01 Jun 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Santosh Bari-Paid transportation charges for received repaired 100Kgs Weighing Balance from Amco Services dtd-01.06.2026</td><td class="td-num" style="color:#B91C1C">₹250</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹17,330</td></tr><tr style="background:#FAF7F2"><td class="td-name">01 Jun 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Driver-Paid  transportation charges for received repaired hot water tank from Shree Sai enterprises dtd-01.06.2026</td><td class="td-num" style="color:#B91C1C">₹300</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹17,030</td></tr><tr style="background:#FFFFFF"><td class="td-name">31 May 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Arun Kumar-Paid transportation charges for pickup &amp; delivery of  repaired &amp; cleaned SS Trollyes &amp; Small Spatula , big spatula from Sai Baba Enterprises</td><td class="td-num" style="color:#B91C1C">₹250</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹19,800</td></tr><tr style="background:#FAF7F2"><td class="td-name">31 May 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Lalbabu-Paid shifting charges for Magnesium Chloride Flakes-8750 kgs @230/-</td><td class="td-num" style="color:#B91C1C">₹2,010</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹17,790</td></tr><tr style="background:#FFFFFF"><td class="td-name">31 May 2026</td><td class="td-name" style="font-size:11px;color:#1F2937">Sanjay-Paid conveyance expenses for going to enicar</td><td class="td-num" style="color:#B91C1C">₹70</td><td class="td-num" style="color:#1B5E20">—</td><td class="td-num" style="font-weight:700">₹17,720</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <span class="sig">P&nbsp;&nbsp;H&nbsp;&nbsp;A&nbsp;&nbsp;R&nbsp;&nbsp;C&nbsp;&nbsp;H&nbsp;&nbsp;E&nbsp;&nbsp;M</span>
+  <span class="dot">&bull;</span>
+  Generated 15 Jun 2026, 12:49 PM IST from <b>Pharchem_Live_Dashboard_2026-2027.xlsx</b>
+</div>
+
+</body>
+</html>
